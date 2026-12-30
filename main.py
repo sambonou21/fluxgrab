@@ -586,7 +586,7 @@ class MainWindow(QMainWindow):
         app = QApplication.instance()
         if app is not None:
             app.setStyleSheet(build_stylesheet(theme == "dark"))
-        self.theme_btn.setText("☀  Passer en clair" if theme == "dark" else "☾  Passer en sombre")
+        self.theme_btn.setText("Passer en clair" if theme == "dark" else "Passer en sombre")
         self._recolor_states()
 
     def _toggle_theme(self) -> None:
@@ -1166,6 +1166,7 @@ class MainWindow(QMainWindow):
 _CSS_TEMPLATE = """
 * { font-family: "Segoe UI", system-ui, sans-serif; }
 QMainWindow, QWidget { background: $bg; color: $text; font-size: 13px; }
+QLabel { background: transparent; }
 #sidebar { background: $sidebar; border-right: 1px solid $border; }
 #content { background: $bg; }
 #logo { font-size: 21px; font-weight: 900; letter-spacing: 3px; color: $text; }

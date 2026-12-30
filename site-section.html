@@ -1,0 +1,87 @@
+<!-- Section produit prête à coller sur le site. Les images sont dans le même dossier que ce fichier (chemins relatifs : adapter si besoin). -->
+<section class="fg-product" id="fluxgrab" style="max-width:1180px;margin:0 auto;padding:48px 20px;font-family:'Segoe UI',system-ui,sans-serif;color:#2b1416;">
+  <style>
+    .fg-product * { box-sizing: border-box; }
+    .fg-hero { width:100%; border-radius:18px; display:block; border:1px solid rgba(214,40,74,.18); }
+    .fg-head { text-align:center; margin:28px 0 10px; }
+    .fg-head h2 { font-size:clamp(28px,4vw,44px); font-weight:800; margin:0 0 10px; letter-spacing:-.5px; }
+    .fg-head p { font-size:clamp(15px,1.6vw,18px); color:#6b4348; max-width:780px; margin:0 auto; line-height:1.55; }
+    .fg-pills { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:20px 0 34px; }
+    .fg-pill { background:rgba(214,40,74,.09); color:#a31736; border:1px solid rgba(214,40,74,.28); border-radius:999px; padding:7px 14px; font-size:13px; font-weight:700; }
+    .fg-cta { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin:26px 0 8px; }
+    .fg-btn { display:inline-block; background:#d6284a; color:#fff; text-decoration:none; font-weight:800; font-size:16px; padding:14px 26px; border-radius:12px; }
+    .fg-btn:hover { background:#e63a5c; }
+    .fg-btn-ghost { display:inline-block; background:#fff; color:#2b1416; border:1px solid rgba(214,40,74,.35); text-decoration:none; font-weight:700; font-size:15px; padding:14px 22px; border-radius:12px; }
+    .fg-btn-ghost:hover { border-color:#d6284a; }
+    .fg-meta { text-align:center; color:#6b4348; font-size:13px; margin-top:8px; }
+    .fg-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin-top:34px; }
+    .fg-card { background:#fff; border:1px solid rgba(214,40,74,.16); border-radius:14px; padding:18px 18px 16px; }
+    .fg-card h3 { margin:0 0 8px; font-size:16px; font-weight:800; }
+    .fg-card p { margin:0; color:#6b4348; font-size:14px; line-height:1.5; }
+    .fg-shots { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin-top:34px; }
+    .fg-shots figure { margin:0; background:#fff; border:1px solid rgba(214,40,74,.16); border-radius:14px; overflow:hidden; }
+    .fg-shots img { width:100%; display:block; }
+    .fg-shots figcaption { padding:10px 14px; font-size:13px; font-weight:700; color:#5a363b; }
+    .fg-table { width:100%; border-collapse:collapse; margin-top:28px; background:#fff; border:1px solid rgba(214,40,74,.16); border-radius:14px; overflow:hidden; }
+    .fg-table th, .fg-table td { text-align:left; padding:12px 16px; border-bottom:1px solid rgba(214,40,74,.10); font-size:14px; }
+    .fg-table th { background:#fdf3f4; font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:#7d4a50; }
+    .fg-table tr:last-child td { border-bottom:none; }
+    .fg-foot { text-align:center; color:#7d5a5e; font-size:13px; margin-top:26px; }
+  </style>
+
+  <img class="fg-hero" src="banniere-1600x900.png" alt="FluxGrab — téléchargeur vidéo & audio, interface thème clair rouge">
+
+  <div class="fg-head">
+    <h2>FluxGrab</h2>
+    <p>Téléchargez vos vidéos et musiques en MP4 ou MP3 depuis YouTube, TikTok, Instagram, X, Facebook, Vimeo, SoundCloud…
+       Toutes les fonctions sont incluses : sans licence, sans compte, sans abonnement — et 100 % local.</p>
+  </div>
+
+  <div class="fg-pills">
+    <span class="fg-pill">Gratuit · toutes les fonctions</span>
+    <span class="fg-pill">Sans licence</span>
+    <span class="fg-pill">Sans abonnement</span>
+    <span class="fg-pill">100 % local</span>
+    <span class="fg-pill">Windows 10 / 11 x64</span>
+  </div>
+
+  <!-- Remplacez le href par le lien de votre fichier Setup ou de votre page de téléchargement. -->
+  <div class="fg-cta">
+    <a class="fg-btn" href="https://github.com/sambonou21/fluxgrab/releases/latest/download/Olltaterfx.FluxGrab-win-Setup.exe">Télécharger pour Windows</a>
+    <a class="fg-btn-ghost" href="#captures">Voir les captures d'écran</a>
+  </div>
+  <div class="fg-meta">Installateur ~108 Mo (ou Setup ~69 Mo) · Windows 10/11 64 bits · ffmpeg et yt-dlp embarqués · Aucune donnée envoyée à l'éditeur</div>
+
+  <div class="fg-grid">
+    <div class="fg-card"><h3>File d'attente multi-URL</h3><p>Collez plusieurs liens ou une playlist entière et lancez jusqu'à 4 téléchargements en parallèle.</p></div>
+    <div class="fg-card"><h3>MP4 1080p / 720p / 480p</h3><p>Meilleure qualité avec fusion vidéo + audio, ou résolution plafonnée ; remux automatique en MP4.</p></div>
+    <div class="fg-card"><h3>MP3 320 kbps &amp; M4A</h3><p>Extraction audio de qualité, ou fichier M4A original sans perte ; option sans conversion.</p></div>
+    <div class="fg-card"><h3>Playlists &amp; sous-titres</h3><p>Téléchargez toute une playlist ou chaîne, avec les sous-titres FR / EN en <code>.vtt</code>.</p></div>
+    <div class="fg-card"><h3>Annulation &amp; reprise</h3><p>Annulez à tout moment, le téléchargement reprend là où il s'était arrêté — sans laisser de <code>.part</code> visible.</p></div>
+    <div class="fg-card"><h3>Thème clair rouge ou sombre</h3><p>Interface claire rouge corail ou sombre, au choix, mémorisée ; historique local des téléchargements.</p></div>
+  </div>
+
+  <h3 id="captures" style="margin:38px 0 0;font-size:22px;font-weight:800;">Captures d'écran</h3>
+  <div class="fg-shots">
+    <figure><img src="01-telecharger.png" alt="Page Télécharger avec file d'attente en cours, thème clair rouge"><figcaption>Télécharger — file d'attente (thème clair rouge)</figcaption></figure>
+    <figure><img src="02-historique.png" alt="Historique des téléchargements"><figcaption>Historique</figcaption></figure>
+    <figure><img src="03-parametres.png" alt="Paramètres, apparence et ffmpeg détecté"><figcaption>Paramètres &amp; ffmpeg embarqué</figcaption></figure>
+    <figure><img src="04-telecharger-sombre.png" alt="Page Télécharger en thème sombre"><figcaption>Thème sombre — Télécharger</figcaption></figure>
+    <figure><img src="05-parametres-sombre.png" alt="Paramètres en thème sombre"><figcaption>Thème sombre — Paramètres</figcaption></figure>
+  </div>
+
+  <table class="fg-table">
+    <tr><th>Caractéristique</th><th>Détail</th></tr>
+    <tr><td>Sites</td><td>YouTube, TikTok, Instagram, X, Facebook, Vimeo, SoundCloud, Twitch… et des milliers d'autres (moteur yt-dlp 2026.12.12)</td></tr>
+    <tr><td>Formats</td><td>MP4 (meilleure qualité, 1080p, 720p, 480p), MP3 320 kbps, M4A original</td></tr>
+    <tr><td>Options</td><td>Playlist / chaîne complète, sous-titres FR / EN (.vtt), téléchargements simultanés (1 à 4), reprise après annulation</td></tr>
+    <tr><td>Outils embarqués</td><td>yt-dlp + ffmpeg inclus dans l'installateur — rien d'autre à installer</td></tr>
+    <tr><td>Système</td><td>Windows 10 / 11 en 64 bits</td></tr>
+    <tr><td>Réseau</td><td>Uniquement vers les sites de téléchargement — aucune donnée envoyée à l'éditeur</td></tr>
+    <tr><td>Licence</td><td>Gratuit — toutes les fonctionnalités incluses, sans clé ni abonnement</td></tr>
+    <tr><td>Version</td><td>1.0.1 — téléchargements finalisés en MP4 / MP3, dossier temporaire caché `.fluxgrab-tmp`, nettoyage des anciens `.part`</td></tr>
+    <tr><td>Éditeur</td><td>Olltaterfx — Créé par Sam Web Business Services (SWBS)</td></tr>
+  </table>
+
+  <div class="fg-foot">Créé par Sam Web Business Services (SWBS) · ✓ SANS VIRUS</div>
+</section>
