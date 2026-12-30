@@ -2,7 +2,7 @@
 ; Build: ISCC.exe installer.iss   (expects dist\FluxGrab\ from PyInstaller)
 
 #define MyAppName "FluxGrab"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "Olltaterfx"
 #define MyAppExeName "FluxGrab.exe"
 

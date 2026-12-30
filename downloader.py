@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -69,6 +70,61 @@ FORMATS = {
 
 OUT_TEMPLATE = "%(title).180B [%(id)s].%(ext)s"
 OUT_TEMPLATE_PLAYLIST = "%(playlist_title).120B/%(playlist_index)03d - %(title).160B [%(id)s].%(ext)s"
+
+# Intermediate files (.part, .fNNN fragments, .ytdl) stay out of the destination folder.
+TEMP_DIR_NAME = ".fluxgrab-tmp"
+VIDEO_FORMATS = ("best", "1080p", "720p", "480p")
+LEGACY_TEMP_SUFFIXES = (".part", ".ytdl")
+
+
+def temp_dir_for(out_dir: str) -> str:
+    return os.path.join(out_dir, TEMP_DIR_NAME)
+
+
+def cleanup_legacy_partials(directory: str) -> int:
+    """Remove old yt-dlp leftovers (*.part, *.ytdl) sitting directly in the output folder.
+
+    Previous FluxGrab versions wrote intermediate fragments beside the final file.
+    The engine now keeps them inside .fluxgrab-tmp, so any direct *.part is debris.
+    """
+    removed = 0
+    try:
+        entries = list(os.scandir(directory))
+    except OSError:
+        return 0
+    for entry in entries:
+        try:
+            if entry.is_file() and entry.name.lower().endswith(LEGACY_TEMP_SUFFIXES):
+                os.remove(entry.path)
+                removed += 1
+        except OSError:
+            pass
+    return removed
+
+
+def _ensure_hidden_temp(temp_root: str) -> None:
+    """Create the temp folder and mark it hidden on Windows (Explorer stays clean)."""
+    os.makedirs(temp_root, exist_ok=True)
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetFileAttributesW(temp_root, 0x02)  # FILE_ATTRIBUTE_HIDDEN
+        except Exception:
+            pass
+
+
+def _prune_empty_dirs(root: str) -> None:
+    """Delete empty subfolders under root (deepest first); leaves root itself alone."""
+    if not os.path.isdir(root):
+        return
+    for current, dirs, _files in os.walk(root, topdown=False):
+        for name in dirs:
+            path = os.path.join(current, name)
+            try:
+                if not os.listdir(path):
+                    os.rmdir(path)
+            except OSError:
+                pass
 
 
 def resource_path(*parts: str) -> str:
@@ -167,12 +223,16 @@ class DownloadEngine:
             "restrictfilenames": False,
             "overwrites": False,
             "continuedl": True,
-            "outtmpl": os.path.join(
-                item.out_dir,
-                OUT_TEMPLATE_PLAYLIST if item.playlist else OUT_TEMPLATE,
-            ),
+            "outtmpl": OUT_TEMPLATE_PLAYLIST if item.playlist else OUT_TEMPLATE,
+            "paths": {
+                "home": item.out_dir,
+                "temp": temp_dir_for(item.out_dir),
+            },
             "no_color": True,
         }
+        if ffmpeg:
+            # Merged video+audio always lands as MP4, never as a stray fragment file.
+            opts["merge_output_format"] = "mp4"
         if item.playlist:
             opts["lazy_playlist"] = False
         if item.subtitles:
@@ -181,22 +241,25 @@ class DownloadEngine:
             opts["subtitleslangs"] = ["fr", "en"]
             opts["subtitlesformat"] = "vtt/best"
         if ffmpeg:
-            opts["ffmpeg_location"] = os.path.dirname(ffmpeg)
+            # Full path works even when the binary is not named ffmpeg.exe (imageio wheel, env override).
+            opts["ffmpeg_location"] = ffmpeg
         return opts
 
-    def resolve_format(self, fmt_key: str, ffmpeg: str | None) -> tuple[str, dict | None, str]:
-        """Return (format_selector, postprocessor_opts_or_None, effective_label)."""
+    def resolve_format(self, fmt_key: str, ffmpeg: str | None) -> tuple[str, list[dict], str]:
+        """Return (format_selector, postprocessors, effective_label)."""
         label, selector, needs_ffmpeg, audio_only = FORMATS.get(fmt_key, FORMATS["best"])
         if not ffmpeg:
             if fmt_key == "mp3":
                 # No ffmpeg: fall back to original m4a audio instead of converting.
-                return FORMATS["m4a"][1], None, "Audio — M4A original (MP3 indisponible : ffmpeg absent)"
+                return FORMATS["m4a"][1], [], "Audio — M4A original (MP3 indisponible : ffmpeg absent)"
             if needs_ffmpeg:
-                return FORMATS["best_any"][1], None, label + " — sans fusion (ffmpeg absent)"
-            return selector, None, label
+                return FORMATS["best_any"][1], [], label + " — sans fusion (ffmpeg absent)"
+            return selector, [], label
         if audio_only and fmt_key == "mp3":
-            return selector, {"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "320"}, label
-        return selector, None, label
+            return selector, [{
+                "key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "320",
+            }], label
+        return selector, [], label
 
     def probe(self, url: str, playlist: bool = False) -> dict:
         """Fetch metadata only. Returns title/uploader/duration/count."""
@@ -229,9 +292,11 @@ class DownloadEngine:
                  on_progress: ProgressCb | None = None) -> QueueItem:
         cb = on_progress or self.on_progress
         ffmpeg = ffmpeg_path()
-        selector, pp, effective_label = self.resolve_format(item.fmt_key, ffmpeg)
+        selector, pps, effective_label = self.resolve_format(item.fmt_key, ffmpeg)
         item.phase = effective_label
         os.makedirs(item.out_dir, exist_ok=True)
+        temp_root = temp_dir_for(item.out_dir)
+        _ensure_hidden_temp(temp_root)
 
         def emit(percent: float, done: int, total: int, speed: float, eta: float | None, phase: str) -> None:
             item.percent = max(0.0, min(100.0, percent))
@@ -269,11 +334,8 @@ class DownloadEngine:
         opts["format"] = selector
         opts["progress_hooks"] = [hook]
         opts["postprocessor_hooks"] = [pp_hook]
-        if pp:
-            opts["postprocessors"] = [pp]
-        if not ffmpeg and not (FORMATS.get(item.fmt_key, FORMATS["best"])[3]):
-            # No merge available: single-file formats only.
-            opts.pop("merge_output_format", None)
+        if pps:
+            opts["postprocessors"] = pps
 
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
@@ -291,9 +353,13 @@ class DownloadEngine:
                 item.title = info.get("title") or item.title
                 item.uploader = info.get("uploader") or info.get("channel") or item.uploader
                 item.duration = float(info.get("duration") or item.duration)
-                final = ydl.prepare_filename(info)
-                if pp and pp.get("preferredcodec") == "mp3":
-                    final = os.path.splitext(final)[0] + ".mp3"
+                final = self._final_path(ydl, info)
+                if ffmpeg and item.fmt_key == "mp3" and final and not final.lower().endswith(".mp3"):
+                    converted = os.path.splitext(final)[0] + ".mp3"
+                    if os.path.isfile(converted):
+                        final = converted
+                if ffmpeg and item.fmt_key in VIDEO_FORMATS and final and not final.lower().endswith(".mp4"):
+                    final = self._remux_to_mp4(final, ffmpeg) or final
                 item.filepath = final
             item.state = "done"
             emit(100.0, item.total or item.downloaded, item.total, 0.0, 0, "Terminé")
@@ -312,7 +378,66 @@ class DownloadEngine:
             item.state = "error"
             item.error = clean_error(f"{type(exc).__name__}: {exc}")
             item.phase = "Erreur"
+        finally:
+            # Empty temp folders go away; leftover .part files stay hidden for resume.
+            _prune_empty_dirs(temp_root)
+            try:
+                if os.path.isdir(temp_root) and not os.listdir(temp_root):
+                    os.rmdir(temp_root)
+            except OSError:
+                pass
         return item
+
+    @staticmethod
+    def _final_path(ydl: "yt_dlp.YoutubeDL", info: dict) -> str:
+        """Pick the real file yt-dlp produced (post-merge, post-conversion)."""
+        candidates: list[str] = []
+        for entry in info.get("requested_downloads") or []:
+            if isinstance(entry, dict) and entry.get("filepath"):
+                candidates.append(str(entry["filepath"]))
+        if info.get("filepath"):
+            candidates.append(str(info["filepath"]))
+        try:
+            prepared = ydl.prepare_filename(info)
+            if prepared:
+                candidates.append(prepared)
+        except Exception:
+            pass
+        for candidate in candidates:
+            if candidate and os.path.isfile(candidate):
+                return candidate
+        return candidates[0] if candidates else ""
+
+    @staticmethod
+    def _remux_to_mp4(source: str, ffmpeg: str) -> str | None:
+        """Soft container fix: remux a non-MP4 video to MP4, keep the original on failure."""
+        target = os.path.splitext(source)[0] + ".mp4"
+        if os.path.abspath(source) == os.path.abspath(target):
+            return source if os.path.isfile(source) else None
+        cmd = [
+            ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", source,
+            "-c", "copy", "-movflags", "+faststart", target,
+        ]
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        try:
+            proc = subprocess.run(
+                cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                creationflags=flags, timeout=600,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if proc.returncode == 0 and os.path.isfile(target) and os.path.getsize(target) > 0:
+            try:
+                os.remove(source)
+            except OSError:
+                pass
+            return target
+        try:
+            if os.path.isfile(target):
+                os.remove(target)
+        except OSError:
+            pass
+        return None
 
 
 def clean_error(message: str) -> str:

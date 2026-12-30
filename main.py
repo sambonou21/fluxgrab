@@ -29,7 +29,7 @@ import config
 import downloader
 from downloader import DownloadCancelled, DownloadEngine, QueueItem
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 
 
 def resource_path(*parts: str) -> str:
@@ -172,6 +172,13 @@ class MainWindow(QMainWindow):
         self._refresh_history_table()
         self._update_stats()
         self._update_global_status()
+        # Heal leftovers from older versions (*.part / *.ytdl sitting beside the videos).
+        out_dir = self.dir_edit.text().strip() or config.default_download_dir()
+        self.cleaned_partials = downloader.cleanup_legacy_partials(out_dir)
+        if self.cleaned_partials:
+            self.global_status.setText(
+                f"{self.cleaned_partials} fichier(s) temporaire(s) .part nettoyé(s) dans le dossier."
+            )
 
     # ---- sidebar ----
     def _build_sidebar(self) -> QFrame:
@@ -595,12 +602,12 @@ class MainWindow(QMainWindow):
     def _recolor_states(self) -> None:
         dark = self.current_theme == "dark"
         colors = {
-            "done": "#3aa800" if not dark else "#b8ff3c",
+            "done": "#2f8f00" if not dark else "#b8ff3c",
             "error": "#c62839" if not dark else "#ff9caa",
-            "running": "#1f7ac4" if not dark else "#4cd8ff",
+            "running": "#b3173a" if not dark else "#4cd8ff",
             "processing": "#b06d00" if not dark else "#ffb84d",
-            "canceled": "#7a8796" if not dark else "#8194ab",
-            "queued": "#7a8796" if not dark else "#93a6bc",
+            "canceled": "#8a6a6e" if not dark else "#8194ab",
+            "queued": "#8a6a6e" if not dark else "#93a6bc",
         }
         for item_id, row in self.row_by_id.items():
             item = self.items.get(item_id)
@@ -1251,23 +1258,24 @@ QStatusBar { background: $sidebar; color: $muted; }
 
 _PALETTES = {
     "light": {
-        "bg": "#f4f6fa", "sidebar": "#ffffff", "card": "#ffffff", "text": "#10202f",
-        "muted": "#5f7085", "disabled": "#9aa8b8", "border": "rgba(20,40,70,0.12)",
-        "border_strong": "rgba(20,40,70,0.22)", "border_hover": "rgba(20,40,70,0.4)",
-        "nav_text": "#40536a", "hover_bg": "rgba(20,60,110,0.07)",
-        "accent": "#2f8f00", "accent_bg": "rgba(47,143,0,0.10)",
-        "accent_bg_soft": "rgba(47,143,0,0.07)", "accent_border": "rgba(47,143,0,0.35)",
-        "accent_text": "#ffffff", "accent_hover": "#3aa800", "accent_disabled": "#b9d3a8",
-        "btn_bg": "#ffffff", "btn_hover": "#eef3f9", "btn_disabled": "#f0f2f6",
-        "danger_text": "#c62839", "danger_border": "rgba(198,40,57,0.35)",
-        "danger_bg": "rgba(198,40,57,0.06)", "danger_bg_hover": "rgba(198,40,57,0.14)",
-        "ghost_text": "#33485f", "input": "#ffffff", "alt_row": "#f7f9fc",
-        "selection_bg": "rgba(47,143,0,0.14)", "selection_text": "#10202f",
-        "gridline": "rgba(20,40,70,0.07)", "progress": "#2a8fd6",
-        "scroll": "rgba(20,40,70,0.22)", "scroll_hover": "rgba(20,40,70,0.4)",
-        "protect_bg": "rgba(47,143,0,0.07)", "protect_border": "rgba(47,143,0,0.28)",
+        # Light red background identity for the light theme.
+        "bg": "#fdecec", "sidebar": "#fff7f7", "card": "#ffffff", "text": "#2b1416",
+        "muted": "#7d5a5e", "disabled": "#b59a9d", "border": "rgba(170,40,60,0.14)",
+        "border_strong": "rgba(170,40,60,0.26)", "border_hover": "rgba(170,40,60,0.45)",
+        "nav_text": "#5b3a3e", "hover_bg": "rgba(200,40,70,0.08)",
+        "accent": "#d6284a", "accent_bg": "rgba(214,40,74,0.10)",
+        "accent_bg_soft": "rgba(214,40,74,0.07)", "accent_border": "rgba(214,40,74,0.38)",
+        "accent_text": "#ffffff", "accent_hover": "#e53a5b", "accent_disabled": "#e8b4bf",
+        "btn_bg": "#ffffff", "btn_hover": "#fdeff0", "btn_disabled": "#f7ecec",
+        "danger_text": "#b3182f", "danger_border": "rgba(179,24,47,0.35)",
+        "danger_bg": "rgba(179,24,47,0.06)", "danger_bg_hover": "rgba(179,24,47,0.14)",
+        "ghost_text": "#5a363b", "input": "#ffffff", "alt_row": "#fff7f7",
+        "selection_bg": "rgba(214,40,74,0.14)", "selection_text": "#2b1416",
+        "gridline": "rgba(170,40,60,0.08)", "progress": "#d6284a",
+        "scroll": "rgba(170,40,60,0.24)", "scroll_hover": "rgba(170,40,60,0.45)",
+        "protect_bg": "rgba(47,143,0,0.08)", "protect_border": "rgba(47,143,0,0.30)",
         "protect_text": "#245c12",
-        "warn_text": "#8a5200", "warn_border": "rgba(180,110,0,0.35)", "warn_bg": "rgba(180,110,0,0.08)",
+        "warn_text": "#9a5b00", "warn_border": "rgba(180,110,0,0.35)", "warn_bg": "rgba(180,110,0,0.08)",
     },
     "dark": {
         "bg": "#070b11", "sidebar": "#0a1018", "card": "#0d151f", "text": "#e9f2fc",

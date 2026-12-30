@@ -9,12 +9,15 @@ Toutes les fonctionnalités sont incluses, sans licence, sans compte, sans abonn
   Twitch, Facebook, Reddit, Pinterest, LinkedIn et tous les sites gérés par yt-dlp.
 - File d'attente multi-URL (collez plusieurs liens, un par ligne) avec 1 à 4 téléchargements simultanés.
 - Formats : Meilleure qualité MP4 (merge vidéo + audio), 1080p, 720p, 480p, MP3 320 kbps, M4A original,
-  ou « meilleure disponible sans conversion ».
+  ou « meilleure disponible sans conversion ». Les vidéos sont finalisées en `.mp4` (remux de secours si
+  le site ne fournit que du WebM/MKV) et l'audio en `.mp3`.
+- Fichiers temporaires (`.part`, fragments) isolés dans un dossier caché `.fluxgrab-tmp` : le dossier de
+  destination ne contient que des fichiers finis. Les anciens `.part` / `.ytdl` y sont nettoyés au démarrage.
 - Playlists et chaînes complètes (option), sous-titres FR/EN `.vtt` (option).
-- Progression en temps réel : pourcentage, vitesse, ETA, taille ; annulation propre.
+- Progression en temps réel : pourcentage, vitesse, ETA, taille ; annulation propre (reprise au prochain essai).
 - Reprise des téléchargements interrompus, 10 tentatives réseau par fichier.
 - Historique local des téléchargements (500 entrées), remise en file en un clic.
-- Thème clair par défaut, thème sombre, choix mémorisé.
+- Thème clair rouge pâle par défaut, thème sombre, choix mémorisé.
 - 100 % local : aucune donnée envoyée à l'éditeur, aucun composant publicitaire.
 - ffmpeg embarqué dans l'installateur (fusion vidéo+audio et extraction MP3 sans installation séparée).
 
@@ -38,7 +41,7 @@ python -m venv .venv
 ## Build
 
 ```powershell
-.\build.ps1              # PyInstaller + installateur Inno -> installer\FluxGrab-Setup-1.0.0.exe
+.\build.ps1              # PyInstaller + installateur Inno -> installer\FluxGrab-Setup-1.0.1.exe
 .\build.ps1 -SkipInstaller
 ```
 
